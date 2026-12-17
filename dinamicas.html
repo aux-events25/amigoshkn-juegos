@@ -1299,7 +1299,7 @@ html.candado #candado{display:grid}
       <div class="panel-app panel-pad">
         <div class="borrar-cols">
           <div><b class="borrar-t mal">🗑️ Se borra</b><ul><li>Todos los invitados y sus apodos</li><li>Todos los puntos, escaneos y canjes</li><li>Las ventas de la subasta</li><li>Los retos asignados y sus fotos en revisión</li><li>Los QR de premios que creaste en 🎟️ Generar QR</li><li>La ronda del regalo misterioso</li><li>En los celulares: logros, avatar y sesión (se limpian solos)</li></ul></div>
-          <div><b class="borrar-t ok">✅ Se conserva</b><ul><li>Tus códigos QR fijos de la hoja QRs (los escondidos)</li><li>Los interruptores de la app</li><li>La lista de retos</li><li>La hora de cierre programada</li><li>El cronograma</li><li>Los equipos guardados de cada dinámica</li><li>Tus reglas del 🦠 Virus del Grinch</li><li>Tus pedidos de 🧝 El Duende pide…</li><li>Tu lista de 🏆 Macanazos con sus fotos</li><li>Los retos en vivo y la búsqueda del tesoro</li><li>El 📦 inventario de la subasta (lo vendido vuelve a quedar disponible)</li></ul></div>
+          <div><b class="borrar-t ok">✅ Se conserva</b><ul><li>Tus códigos QR fijos de la hoja QRs (los escondidos)</li><li>Los interruptores de la app</li><li>La 📋 lista de retos con foto que editaste</li><li>La hora de cierre programada</li><li>El cronograma</li><li>Los equipos guardados de cada dinámica</li><li>Tus reglas del 🦠 Virus del Grinch</li><li>Tus pedidos de 🧝 El Duende pide…</li><li>Tu lista de 🏆 Macanazos con sus fotos</li><li>Los retos en vivo y la búsqueda del tesoro</li><li>Tu 🎁 Catafixia (puertas, premios y fotos) y tu 🎯 Jeopardy</li><li>Tu 🕯️ Momento para Adán y el 🎬 cierre de la posada</li><li>El 📦 inventario de la subasta (lo vendido vuelve a quedar disponible)</li></ul></div>
         </div>
         <label class="borrar-check"><input type="checkbox" id="borrarMural" checked> También quitar todas las fotos y cartas del mural</label>
         <button type="button" class="boton-borrar" id="btnBorrarTodo">🗑️ Borrar todos los registros</button>
@@ -2715,9 +2715,12 @@ $("catGuardar").onclick = () => {
   if (!lista.length) { alert("La lista no puede quedar vacía."); return; }
   const rep = lista.map(x => x[1].toLowerCase()); if (new Set(rep).size !== rep.length) { alert("Hay retos repetidos. Cambia o quita los duplicados."); return; }
   $("catGuardar").disabled = true; $("catMsg").className = "aj-msg"; $("catMsg").textContent = "Guardando…";
-  fetch(API_POSADA + "?" + new URLSearchParams({ api: "retosGuardar", llave: LLAVE_ADMIN, lista: JSON.stringify(lista) })).then(r => r.json()).then(o => {
+  // POST: la lista completa no cabe en la dirección (con muchos retos el servidor la rechazaba y no se guardaba)
+  fetch(API_POSADA, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ api: "retosGuardar", llave: LLAVE_ADMIN, lista: JSON.stringify(lista) }) }).then(r => r.json()).then(o => {
     $("catGuardar").disabled = false;
-    if (!o.lista) { $("catMsg").className = "aj-msg err"; $("catMsg").textContent = o.error || "No se pudo guardar."; return; }
+    if (!o.lista) { $("catMsg").className = "aj-msg err"; $("catMsg").textContent = o.error || (o.denegado ? "No se pudo guardar: clave de administrador no válida." : "No se pudo guardar. Revisa que el Apps Script esté publicado con la versión nueva."); return; }
+    const pedidos = lista.map(x => x[1]).join("\n"), guardados = o.lista.map(x => x.texto).join("\n");
+    if (pedidos !== guardados) { $("catMsg").className = "aj-msg err"; $("catMsg").textContent = "⚠️ El servidor no guardó la lista completa. Publica la versión nueva del Apps Script e intenta otra vez."; return; }
     CAT = o.lista.map(x => ({ icono: x.icono, texto: x.texto, unico: !!x.unico, asignados: x.asignados || 0 })); pintarCatalogo(true);
     $("catMsg").className = "aj-msg ok"; $("catMsg").textContent = "💾 ¡Lista guardada! " + CAT.length + " retos. Los nuevos invitados recibirán retos de esta lista.";
   }).catch(() => { $("catGuardar").disabled = false; $("catMsg").className = "aj-msg err"; $("catMsg").textContent = "Sin conexión. Intenta de nuevo."; });
