@@ -722,6 +722,10 @@ html.candado #candado{display:grid}
 #candado .cd-caja.mal{animation:cdMal .4s}
 @keyframes cdMal{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
 #candado .cd-pie{margin:14px 0 0;font-size:13px;color:#8a7b7d}
+#candado .cd-caja[hidden]{display:none}
+#candado .cd-marca{font:900 12px Nunito,sans-serif;letter-spacing:.38em;color:#b8862b;margin-bottom:6px}
+#candado button.cd-inv{background:#1f7a4d;box-shadow:0 5px 0 #145536}
+#candado button.cd-vol{background:none;box-shadow:none;color:#6e5f61;font-size:15px;padding:8px;text-decoration:underline}
 </style>
 <script>
 /* 🔒 CANDADO: toda la página pide el PIN la primera vez en cada celular o laptop; después ya no.
@@ -749,14 +753,23 @@ html.candado #candado{display:grid}
 
 <body>
 <div id="candado" role="dialog" aria-modal="true" aria-labelledby="cdTit">
-  <form class="cd-caja" onsubmit="window.__candadoEntrar();return false;">
-    <div class="cd-ic" aria-hidden="true">🔒</div>
+  <div class="cd-caja" id="cdPaso1">
+    <div class="cd-marca">AUX EVENTS</div>
+    <div class="cd-ic" aria-hidden="true">🎄</div>
     <h1 id="cdTit">Posada Friends 2026</h1>
-    <p>Esta página es solo para el anfitrión.<br>Escribe el PIN para desbloquearla.</p>
-    <input id="cdPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" aria-label="PIN" autofocus>
+    <p>¿Cómo quieres entrar?</p>
+    <button type="button" class="cd-aux" onclick="document.getElementById('cdPaso1').hidden=true;document.getElementById('cdPaso2').hidden=false;setTimeout(function(){document.getElementById('cdPin').focus()},50)">🔐 Usuario AUX Events</button>
+    <button type="button" class="cd-inv" onclick="location.replace('https://aux-events25.github.io/dinamicas-navidad/')">🎄 Soy invitado</button>
+  </div>
+  <form class="cd-caja" id="cdPaso2" hidden onsubmit="window.__candadoEntrar();return false;">
+    <div class="cd-marca">AUX EVENTS</div>
+    <div class="cd-ic" aria-hidden="true">🔒</div>
+    <h1>Usuario AUX Events</h1>
+    <p>Escribe el PIN para entrar.</p>
+    <input id="cdPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" aria-label="PIN">
     <div class="cd-err" id="cdErr" role="alert"></div>
-    <button type="submit">🔓 Desbloquear</button>
-    <p class="cd-pie">Solo se pide una vez en este celular o laptop.</p>
+    <button type="submit">🔓 Entrar</button>
+    <button type="button" class="cd-vol" onclick="document.getElementById('cdPaso2').hidden=true;document.getElementById('cdPaso1').hidden=false;document.getElementById('cdErr').textContent=''">← Regresar</button>
   </form>
 </div>
 
@@ -799,7 +812,8 @@ html.candado #candado{display:grid}
   <nav class="barra-top" aria-label="Navegación">
     <span class="marca">🎄 Posada Friends 2026</span>
     <span class="top-der"><button type="button" class="btn-admin-top btn-crono-top" id="btnCrono" aria-label="Cronograma de la posada">🗓️ <span>Cronograma</span></button>
-    <button type="button" class="btn-admin-top" id="btnAdmin" aria-label="Administración y herramientas">⚙️ <span>Administración</span></button></span>
+    <button type="button" class="btn-admin-top" id="btnAdmin" aria-label="Administración y herramientas">⚙️ <span>Administración</span></button>
+    <button type="button" class="btn-admin-top" id="btnSalirAux" aria-label="Salir" onclick="window.__candadoBloquear&&window.__candadoBloquear()">🚪 <span>Salir</span></button></span>
   </nav>
   <header class="portada">
     <svg class="escena" id="escena-normal" viewBox="-92 0 452 238" role="img" aria-label="Santa Claus saludando junto a un pino navideño y un reno">
