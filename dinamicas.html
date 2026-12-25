@@ -1031,11 +1031,17 @@ html.candado #candado{display:grid}
       </div>
     </section>
     <section class="adm-panel" id="panel-dinamicas" hidden aria-labelledby="pt-dinamicas">
-      <div class="adm-panel-cab"><span class="adm-ico" style="--c:#7a1838" aria-hidden="true">🎮</span><div><h2 id="pt-dinamicas">Dinámicas en el proyector</h2><p>Primero sale la alerta navideña y luego se abre la dinámica</p></div></div>
+      <div class="adm-panel-cab"><span class="adm-ico" style="--c:#7a1838" aria-hidden="true">🎮</span><div><h2 id="pt-dinamicas">Dinámicas en el proyector</h2><p>Con alerta navideña o directo, sin alerta</p></div></div>
       <div class="panel-app panel-pad">
         <div class="dn-estado" id="dnEstado"><b id="dnEstadoTxt">Revisando el proyector…</b>
           <button type="button" class="boton-admin" id="dnCerrar" hidden style="background:linear-gradient(135deg,#d6283f,#9e0b22);font-size:17px;padding:12px 22px">✕ Cerrar dinámica</button></div>
         <p class="aj-msg" id="dnMsg" role="status" style="margin:-6px 0 12px"></p>
+        <div class="mc-sec"><h3>🔕 Directo, sin alerta navideña</h3>
+          <div class="aj-fila"><button type="button" class="boton-admin" id="dnSaJeo" style="background:linear-gradient(135deg,#1b3bb8,#06134f);font-size:17px;padding:13px 20px">🎯 Jeopardy</button>
+            <button type="button" class="boton-admin karaoke-btn" id="dnSaKar" style="font-size:17px;padding:13px 20px">🎤 Karaoke time</button>
+            <button type="button" class="boton-admin" id="dnSaMur" style="background:linear-gradient(135deg,#d6283f,#9e0b22);font-size:17px;padding:13px 20px">📸 Mural de fotos</button></div>
+          <label style="display:flex;align-items:center;gap:8px;margin-top:10px;font:800 15px Nunito,sans-serif;color:#5b4d4f"><input type="checkbox" id="dnSinAlerta" style="width:20px;height:20px"> Lanzar también los juegos de abajo sin alerta navideña</label>
+          <p class="panel-txt" style="font-size:13px;margin:6px 0 0">El Jeopardy siempre se abre directo. Karaoke y Mural se prenden o se apagan con el mismo botón.</p></div>
         <div class="mc-sec"><h3>Juegos</h3><div class="dn-grid" id="dnJuegos"></div></div>
         <div class="mc-sec"><h3>Herramientas para proyectar</h3><div class="dn-grid" id="dnHerr"></div></div>
         <p class="panel-txt" style="font-size:13px;margin:0">La <b>📽️ Pantalla de la posada</b> debe estar abierta en el proyector. Tarda unos 3 segundos en salir la alerta. Al cerrar la dinámica (aquí o con el botón <b>✕ Cerrar</b> de la dinámica en el proyector) la pantalla regresa al fondo navideño. Abrir los juegos desde la portada de Dinámicas funciona igual que siempre.</p>
@@ -2393,13 +2399,27 @@ fetch(API_POSADA + "?api=alerta").then(r => r.json()).then(o => { if (o && "viru
   function api(q) { return fetch(API_POSADA + "?" + new URLSearchParams(Object.assign({ api: "dinamica", llave: LLAVE_ADMIN }, q))).then(r => r.json()); }
   function lanzar(g, b) {
     if (act && act.juego !== g.id && !confirm("Ya hay una dinámica en pantalla. ¿Cerrarla y lanzar " + g.t + "?")) return;
+    const sin = g.id === "jeopardy" || $("dnSinAlerta").checked;
     document.querySelectorAll(".dn-btn").forEach(x => x.disabled = true); msg("Enviando…");
-    api({ accion: "lanzar", juego: g.id, titulo: g.t }).then(o => {
+    api({ accion: "lanzar", juego: g.id, titulo: g.t, sinAlerta: sin ? "1" : "" }).then(o => {
       document.querySelectorAll(".dn-btn").forEach(x => x.disabled = false);
       if (o.denegado || !("dinamica" in o)) { msg("No se pudo. Revisa que el Apps Script esté publicado con la versión nueva.", false); return; }
-      pintar(o.dinamica); msg("🔔 Alerta navideña en el proyector… enseguida se abre " + g.t + ".", true);
+      pintar(o.dinamica); msg(sin ? "📽️ " + g.t + " se abre directo en el proyector (sin alerta)." : "🔔 Alerta navideña en el proyector… enseguida se abre " + g.t + ".", true);
     }).catch(() => { document.querySelectorAll(".dn-btn").forEach(x => x.disabled = false); msg("Sin conexión. Intenta de nuevo.", false); });
   }
+  let karOn = false, murOn = false;
+  function pintarSa(o) { if (!o) return; if ("karaoke" in o) karOn = !!o.karaoke; if ("mural" in o) murOn = !!o.mural;
+    $("dnSaKar").textContent = karOn ? "⏹ Apagar karaoke" : "🎤 Karaoke time"; $("dnSaMur").textContent = murOn ? "⏹ Quitar mural" : "📸 Mural de fotos"; }
+  $("dnSaJeo").onclick = () => { const g = CATALOGO.find(x => x.id === "jeopardy"); if (g) lanzar(g, null); };
+  function saToggle(btn, q, ok) {
+    btn.disabled = true; msg("Enviando…");
+    fetch(API_POSADA + "?" + new URLSearchParams(Object.assign({ llave: LLAVE_ADMIN }, q))).then(r => r.json()).then(o => { btn.disabled = false;
+      if (o.denegado) { msg("No se pudo. Revisa que el Apps Script esté publicado con la versión nueva.", false); return; }
+      pintarSa(o); msg(ok(o), true); if (typeof pintarKaraoke === "function" && "karaoke" in o) pintarKaraoke(o.karaoke);
+    }).catch(() => { btn.disabled = false; msg("Sin conexión. Intenta de nuevo.", false); });
+  }
+  $("dnSaKar").onclick = () => saToggle($("dnSaKar"), { api: "karaoke", accion: karOn ? "apagar" : "encender" }, o => o.karaoke ? "🎤 Karaoke time en el proyector (sin alerta)." : "⏹ Karaoke apagado.");
+  $("dnSaMur").onclick = () => saToggle($("dnSaMur"), { api: "muralFotos", accion: murOn ? "ocultar" : "mostrar" }, o => o.mural ? "📸 Mural de fotos en el proyector (sin alerta)." : "🌲 Mural quitado, regresa el fondo.");
   $("dnCerrar").onclick = () => {
     $("dnCerrar").disabled = true; msg("Cerrando…");
     api({ accion: "cerrar" }).then(o => { $("dnCerrar").disabled = false;
@@ -2407,7 +2427,7 @@ fetch(API_POSADA + "?api=alerta").then(r => r.json()).then(o => { if (o && "viru
       pintar(o.dinamica); msg("🎄 Dinámica cerrada. El proyector regresa al fondo navideño.", true);
     }).catch(() => { $("dnCerrar").disabled = false; msg("Sin conexión. Intenta de nuevo.", false); });
   };
-  function leer() { fetch(API_POSADA + "?api=alerta&t=" + Date.now()).then(r => r.json()).then(o => { if (o && "dinamica" in o) pintar(o.dinamica); else if (o) $("dnEstadoTxt").textContent = "Publica la versión nueva del Apps Script para usar esta sección."; }).catch(() => {}); }
+  function leer() { fetch(API_POSADA + "?api=alerta&t=" + Date.now()).then(r => r.json()).then(o => { pintarSa(o); if (o && "dinamica" in o) pintar(o.dinamica); else if (o) $("dnEstadoTxt").textContent = "Publica la versión nueva del Apps Script para usar esta sección."; }).catch(() => {}); }
   document.querySelector('.adm-tile[data-panel="dinamicas"]').addEventListener("click", () => { msg(""); setTimeout(leer, 50); });
   setInterval(() => { if (adminOk && panelActual === "dinamicas" && !document.hidden) leer(); }, 5000);
   leer();
